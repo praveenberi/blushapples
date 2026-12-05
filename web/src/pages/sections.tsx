@@ -40,7 +40,11 @@ function Hero({ c }: { c: Record<string, any> }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
   const y = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
-  const slides: string[] = (Array.isArray(c.images) ? c.images.filter(Boolean) : []).length ? c.images.filter(Boolean) : [c.image || site?.featuredGallery[0]?.display_url].filter(Boolean);
+  // A picture whose file no longer exists is skipped, so it can never leave the hero blank.
+  const [broken, setBroken] = useState<string[]>([]);
+  const chosen: string[] = (Array.isArray(c.images) ? c.images.filter(Boolean) : []).length ? c.images.filter(Boolean) : [c.image].filter(Boolean);
+  const working = chosen.filter((u) => !broken.includes(u));
+  const slides: string[] = working.length ? working : [site?.featuredGallery[0]?.display_url].filter((u): u is string => !!u && !broken.includes(u));
   const img = slides[0];
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -57,7 +61,7 @@ function Hero({ c }: { c: Record<string, any> }) {
         {c.video ? <video className="h-full w-full object-cover" src={c.video} autoPlay muted loop playsInline poster={img} />
           : cur ? (
             <AnimatePresence initial={false}>
-              <motion.img key={cur} src={cur} alt="" className="absolute inset-0 h-full w-full object-cover object-[78%_25%] sm:object-center" initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.4, ease: 'easeInOut' }} />
+              <motion.img key={cur} src={cur} alt="" onError={() => setBroken((b) => (b.includes(cur) ? b : [...b, cur]))} className="absolute inset-0 h-full w-full object-cover object-[78%_25%] sm:object-center" initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.4, ease: 'easeInOut' }} />
             </AnimatePresence>
           ) : <div className="h-full w-full bg-gradient-to-br from-blush via-nude to-ivory" />}
         <div className="absolute inset-0 bg-gradient-to-t from-charcoal/70 via-charcoal/10 via-55% to-transparent sm:bg-gradient-to-r sm:from-charcoal/50 sm:via-charcoal/10 sm:to-transparent" />
