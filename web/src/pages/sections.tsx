@@ -262,6 +262,10 @@ export function ListSection({ c }: { c: Record<string, any> }) {
 
 /** Maps admin-defined section types to components. Order and visibility come from the database. */
 export function SectionRenderer({ s }: { s: Sec }) {
+  // marked so the walking character can act out whichever section is on screen
+  return <div data-mascot={s.type}><SectionBody s={s} /></div>;
+}
+function SectionBody({ s }: { s: Sec }) {
   const c = s.content;
   switch (s.type) {
     case 'hero': return <Hero c={c} />;

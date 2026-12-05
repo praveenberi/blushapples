@@ -8,14 +8,22 @@ export const POSES = ['brush', 'compact', 'palette', 'chair', 'tiara', 'joy', 'l
 type Pose = (typeof POSES)[number];
 const src = (p: Pose) => `/mascot/${p}.webp`;
 
+// Once the visitor scrolls to a section, the character acts it out. The hero is left out on purpose:
+// there it goes through every action as it walks across.
+const BY_SECTION: Record<string, Pose> = {
+  featured_gallery: 'palette', services: 'bag', before_after: 'tiara', story: 'chair', testimonials: 'joy', promotions: 'lipstick',
+  instagram: 'compact', contact: 'brush', image_text: 'chair', text: 'chair', list: 'tiara',
+};
+
 // Other pages show the action that suits their content.
 const BY_PAGE: Record<string, Pose> = { portfolio: 'palette', services: 'bag', about: 'chair', promotions: 'lipstick', contact: 'compact', review: 'joy', feedback: 'joy', policy: 'brush' };
 
 const CROSSING_SECONDS = 32;
 
 /**
- * Walks along the bottom of the screen from left to right. On the home page it keeps walking and goes
- * through all its actions on the way across; elsewhere it moves as the visitor scrolls.
+ * Walks along the bottom of the screen from left to right. On the home page it keeps walking; at the top
+ * it goes through all its actions on the way across. Elsewhere it moves as the visitor scrolls.
+ * Whenever a section is in view, its action matches that section.
  * Decorative only: it never blocks clicks, is hidden from screen readers, from visitors who prefer
  * reduced motion, and on the booking form.
  */
@@ -25,6 +33,7 @@ export function Mascot() {
   const reduced = useReducedMotion();
   const home = pathname === '/';
   const [step, setStep] = useState(0);
+  const [section, setSection] = useState<Pose | null>(null);
   const [width, setWidth] = useState(() => window.innerWidth);
   const x = useMotionValue(0);
   const walked = useRef(0); // 0..1 of the current crossing
@@ -40,6 +49,20 @@ export function Mascot() {
   // fetch every pose up front so changing action never flashes
   useEffect(() => { if (!hidden) POSES.forEach((p) => { new Image().src = src(p); }); }, [hidden]);
   useEffect(() => { walked.current = 0; setStep(0); }, [pathname]);
+
+  // which section is under a line a little below the middle of the screen
+  useEffect(() => {
+    const look = () => {
+      const line = window.innerHeight * 0.6;
+      const here = Array.from(document.querySelectorAll<HTMLElement>('[data-mascot]')).find((el) => { const r = el.getBoundingClientRect(); return r.top <= line && r.bottom > line; });
+      setSection((here && BY_SECTION[here.dataset.mascot!]) || null);
+    };
+    look();
+    const late = setTimeout(look, 700); // content that arrives after the page opens
+    window.addEventListener('scroll', look, { passive: true });
+    window.addEventListener('resize', look);
+    return () => { clearTimeout(late); window.removeEventListener('scroll', look); window.removeEventListener('resize', look); };
+  }, [pathname, site]);
 
   useAnimationFrame((_, delta) => {
     if (hidden) return;
@@ -60,7 +83,7 @@ export function Mascot() {
   });
 
   if (hidden) return null;
-  const pose = home ? POSES[step] : BY_PAGE[pathname.split('/')[1]] || 'brush';
+  const pose: Pose = section || (home ? POSES[step] : BY_PAGE[pathname.split('/')[1]] || 'brush');
   return (
     <motion.div aria-hidden data-testid="mascot" data-pose={pose} style={{ x, width: size, height: size }} className="pointer-events-none fixed bottom-[4.25rem] left-0 z-30 lg:bottom-2">
       <motion.div className="relative h-full w-full" animate={{ y: [0, -7, 0], rotate: [-3, 3, -3] }} transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '50% 100%' }}>
