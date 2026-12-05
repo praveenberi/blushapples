@@ -35,9 +35,15 @@ export function FeedbackLinks() {
   };
   const state = (f: any) => (f.used_at ? 'Answered' : new Date(f.expires_at).getTime() < Date.now() ? 'Expired' : 'Waiting');
 
+  const open = { customer_name: '', url: `${location.origin}/review` };
+
   return (
     <section className="admin-card mb-6 p-5">
-      <h2 className="text-2xl">Ask a customer for feedback</h2>
+      <h2 className="text-2xl">Your public review link</h2>
+      <p className="mt-1 text-sm text-charcoal/60">Share it with anyone, as often as you like. It is also the "Write a review" button on your website.</p>
+      <input readOnly className="input mt-3 !py-2 text-sm" value={open.url} aria-label="Public review link" onFocus={(e) => e.target.select()} />
+      <div className="mt-2 flex flex-wrap gap-2">{share(open)}</div>
+      <h2 className="mt-6 border-t border-charcoal/10 pt-5 text-2xl">Private link for one customer</h2>
       <p className="mt-1 text-sm text-charcoal/60">Each link works once and lasts 90 days. New reviews stay hidden until you approve them.</p>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-44 flex-1"><label className="label" htmlFor="fl-name">Customer name (optional)</label><input id="fl-name" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></div>

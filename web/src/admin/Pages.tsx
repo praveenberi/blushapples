@@ -68,7 +68,7 @@ export function ContentAdmin() {
       {tab === 'nav' && <ResourceManager title="Menu link" endpoint="/admin/navigation" reorderable blank={{ label: '', href: '/', area: 'header', visible: true }}
         fields={[{ key: 'label', label: 'Label', half: true, required: true }, { key: 'href', label: 'Link', half: true, required: true, placeholder: '/services' }, { key: 'area', label: 'Menu', type: 'select', half: true, options: [['header', 'Header'], ['footer', 'Footer']] }, { key: 'visible', label: 'Visibility', type: 'bool', half: true, help: 'Visible' }]}
         columns={[{ label: 'Label', render: (r) => r.label }, { label: 'Link', render: (r) => <code className="text-xs">{r.href}</code> }, { label: 'Menu', render: (r) => r.area }, { label: 'Visible', render: (r) => <Bool v={r.visible} /> }]} />}
-      {tab === 'brand' && (<><SettingsForm group="brand" title="Brand" fields={[{ key: 'name', label: 'Brand name', half: true }, { key: 'artistName', label: 'Artist name', half: true }, { key: 'artistTitle', label: 'Professional title', half: true }, { key: 'tagline', label: 'Tagline', half: true }, { key: 'logo', label: 'Logo (leave empty to use the name)', type: 'image' }, { key: 'favicon', label: 'Favicon', type: 'image' }]} />
+      {tab === 'brand' && (<><SettingsForm group="brand" title="Brand" fields={[{ key: 'name', label: 'Brand name', half: true }, { key: 'artistName', label: 'Artist name', half: true }, { key: 'artistTitle', label: 'Professional title', half: true }, { key: 'tagline', label: 'Tagline', half: true }, { key: 'logo', label: 'Logo (leave empty to use the name)', type: 'image' }, { key: 'favicon', label: 'Favicon', type: 'image' }, { key: 'hideMascot', label: 'Scroll character', type: 'bool', help: 'Hide the animated character that follows visitors as they scroll' }]} />
         <SettingsForm group="footer" title="Footer" fields={[{ key: 'blurb', label: 'Footer text', type: 'textarea' }, { key: 'copyright', label: 'Copyright line' }]} /></>)}
       {tab === 'faq' && <Faqs />}
       {tab === 'policies' && <SettingsForm group="policies" title="Policies" sub="Shown at /policy/privacy, /policy/terms and /policy/cancellation and in the booking flow." fields={[{ key: 'privacy', label: 'Privacy policy', type: 'textarea' }, { key: 'terms', label: 'Terms & conditions', type: 'textarea' }, { key: 'cancellation', label: 'Cancellation policy', type: 'textarea' }]} />}
@@ -79,15 +79,22 @@ export function ContentAdmin() {
 }
 
 /* ============================== simple resources ============================== */
-export const TestimonialsAdmin = () => (<>
+export function TestimonialsAdmin() {
+  const toast = useToast();
+  const approve = async (id: number, reload: () => void) => {
+    try { await api.put(`/admin/testimonials/${id}`, { approved: true }); toast('Approved. It is now on the website.'); reload(); } catch (e) { toast(errorMessage(e), 'err'); }
+  };
+  return (<>
   <FeedbackLinks />
   <ResourceManager title="Testimonial" sub="Only approved testimonials appear on the website. Demo reviews are labelled until you replace them." endpoint="/admin/testimonials" reorderable
+    extra={(r, reload) => !r.approved && <button className="btn btn-gold btn-sm !px-2" onClick={() => approve(r.id, reload)}>Approve</button>}
     blank={{ customer_name: '', review: '', rating: 5, service_category: '', image_url: null, review_date: null, approved: true, featured: false }}
     fields={[{ key: 'customer_name', label: 'Customer name', required: true, half: true }, { key: 'service_category', label: 'Service category', half: true }, { key: 'review', label: 'Review', type: 'textarea', required: true },
       { key: 'rating', label: 'Rating (1-5)', type: 'number', half: true, min: 1, max: 5 }, { key: 'review_date', label: 'Date', type: 'date', half: true }, { key: 'image_url', label: 'Customer photo', type: 'image' },
       { key: 'approved', label: 'Approval', type: 'bool', half: true, help: 'Approved (visible)' }, { key: 'featured', label: 'Featured', type: 'bool', half: true, help: 'Show first' }, { key: 'is_demo', label: 'Demo content', type: 'bool', help: 'Labelled "Demo" on the website. Untick once this is a real review.' }]}
     columns={[{ label: 'Customer', render: (r) => <span>{r.customer_name} {r.is_demo && <span className="badge ml-1">Demo</span>}</span> }, { label: 'Rating', render: (r) => '★'.repeat(r.rating) }, { label: 'Review', render: (r) => <span className="line-clamp-1 max-w-xs">{r.review}</span> }, { label: 'Approved', render: (r) => <Bool v={r.approved} /> }, { label: 'Featured', render: (r) => <Bool v={r.featured} /> }]} />
-</>);
+  </>);
+}
 
 export const PromotionsAdmin = () => (
   <ResourceManager title="Promotion" endpoint="/admin/promotions" reorderable wide

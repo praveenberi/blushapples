@@ -4,7 +4,7 @@ import { api, mins } from '../lib/api';
 import { useToast } from './kit';
 
 interface Alert { id: number; reference: string; booking_date: string; start_min: number; customer_name: string; service_names: string; whatsappUrl?: string | null }
-interface Alerts { hours: number; newRequests: Alert[]; upcoming: Alert[] }
+interface Alerts { hours: number; newRequests: Alert[]; upcoming: Alert[]; pendingReviews?: number }
 
 const SEEN_KEY = 'ba_alerted';
 const POLL_MS = 60_000;
@@ -57,7 +57,7 @@ export function AlertCenter() {
   // opening a booking marks it as seen, so refresh shortly after moving around
   useEffect(() => { setOpen(false); const t = setTimeout(check, 1500); return () => clearTimeout(t); }, [pathname, search, check]);
 
-  const count = (data?.newRequests.length || 0) + (data?.upcoming.length || 0);
+  const count = (data?.newRequests.length || 0) + (data?.upcoming.length || 0) + (data?.pendingReviews || 0);
   useEffect(() => {
     const base = document.title.replace(/^\(\d+\) /, '');
     document.title = count ? `(${count}) ${base}` : base;
@@ -87,6 +87,7 @@ export function AlertCenter() {
           {data?.newRequests.length ? <ul className="divide-y divide-charcoal/10">{data.newRequests.map((a) => row(a, false))}</ul> : <p className="py-2 text-sm text-charcoal/55">Nothing new.</p>}
           <h2 className="mt-3 border-t border-charcoal/10 pt-3 text-xl">Next {data?.hours || 24} hours ({data?.upcoming.length || 0})</h2>
           {data?.upcoming.length ? <ul className="divide-y divide-charcoal/10">{data.upcoming.map((a) => row(a, true))}</ul> : <p className="py-2 text-sm text-charcoal/55">No appointments soon.</p>}
+          {!!data?.pendingReviews && <button type="button" className="mt-3 block w-full border-t border-charcoal/10 pt-3 text-left text-sm text-gold underline" onClick={() => { setOpen(false); navigate('/admin/testimonials'); }}>{data.pendingReviews} review{data.pendingReviews > 1 ? 's' : ''} waiting for approval</button>}
           {permission === 'default' && <button type="button" className="btn btn-solid btn-sm mt-3 w-full" onClick={() => Notification.requestPermission().then(setPermission)}>Turn on pop-up notifications</button>}
           <p className="mt-3 text-[11px] text-charcoal/45">Checked every minute while this admin page is open.{permission === 'denied' && ' Pop-ups are blocked in your browser settings.'}</p>
         </div>

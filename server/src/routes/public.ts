@@ -90,6 +90,17 @@ export function publicRouter() {
     return row;
   };
 
+  /** Anyone can write a review; it stays hidden until staff approve it. */
+  r.post('/reviews', limiter(5), ah(async (req, res) => {
+    const d = parse(z.object({ name: z.string().trim().min(2).max(120), rating: z.number().int().min(1).max(5), review: z.string().trim().min(5).max(2000), service: z.string().trim().max(120).default(''), website: z.string().max(200).optional() }), req.body);
+    if (d.website) return void res.status(201).json({ ok: true }); // honeypot: pretend success
+    const today = localNow((await setting<any>(req.db.q, 'general', {})).timezone || 'UTC').date;
+    const [n] = await req.db.q<any>('SELECT COALESCE(MAX(sort_order),0)+1 AS n FROM testimonials');
+    await req.db.q('INSERT INTO testimonials(customer_name,review,rating,service_category,review_date,approved,sort_order) VALUES ($1,$2,$3,$4,$5,false,$6)', [d.name, d.review, d.rating, d.service, today, n.n]);
+    void notify(req.db, 'admin_new_feedback', await adminEmail(req.db), { name: d.name, rating: d.rating, review: d.review, link: `${appConfig.publicUrl}/admin/testimonials` });
+    res.status(201).json({ ok: true });
+  }));
+
   r.get('/feedback/:token', limiter(100), ah(async (req, res) => {
     const f = await openRequest(req.db, req.params.token);
     res.json({ customerName: f.customer_name, service: f.service_category });

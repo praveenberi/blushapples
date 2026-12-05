@@ -44,7 +44,8 @@ export async function adminAlerts(db: Db) {
       customer_name: b.customer_name, service_names: b.service_names, whatsappUrl: await whatsappLink(db, b, 'booking_reminder'),
     });
   }
-  return { hours, newRequests, upcoming };
+  const [{ n }] = await db.q<any>('SELECT count(*)::int AS n FROM testimonials WHERE NOT approved AND NOT is_demo');
+  return { hours, newRequests, upcoming, pendingReviews: n as number };
 }
 
 /** Sends one reminder per upcoming confirmed booking once it is within `reminderHoursBefore`. Safe to run repeatedly. */

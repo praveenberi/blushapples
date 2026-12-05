@@ -107,3 +107,20 @@ describe('feedback', () => {
     expect((await request(app).get('/api/public/feedback/not-a-real-token')).status).toBe(404);
   });
 });
+
+describe('open review page', () => {
+  it('holds reviews until approved, then shows them', async () => {
+    const visitor = request(app);
+    const review = { name: 'Nadia', rating: 4, review: 'Lovely soft glam look.', service: 'Evening makeup' };
+    expect((await visitor.post('/api/public/reviews').send(review)).status).toBe(201);
+    expect((await visitor.post('/api/public/reviews').send({ ...review, name: 'Bot', website: 'spam' })).status).toBe(201);
+    expect((await visitor.post('/api/public/reviews').send({ ...review, rating: 9 })).status).toBe(400);
+    expect(await db.q(`SELECT 1 FROM testimonials WHERE customer_name='Bot'`)).toHaveLength(0);
+    const shown = async () => (await visitor.get('/api/public/site')).body.testimonials.some((t: any) => t.customer_name === 'Nadia');
+    expect(await shown()).toBe(false);
+    expect((await agent.get('/api/admin/bookings/alerts')).body.pendingReviews).toBeGreaterThan(0);
+    const [t] = await db.q<any>(`SELECT id FROM testimonials WHERE customer_name='Nadia'`);
+    await agent.put(`/api/admin/testimonials/${t.id}`).set('x-csrf-token', csrf).send({ approved: true }).expect(200);
+    expect(await shown()).toBe(true);
+  });
+});

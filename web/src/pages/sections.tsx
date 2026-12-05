@@ -158,7 +158,8 @@ function Testimonials({ c }: { c: Record<string, any> }) {
     const t = setInterval(() => setI((x) => (x + 1) % list.length), 7000);
     return () => clearInterval(t);
   }, [list.length]);
-  if (!list.length) return null;
+  const write = <div className="mt-8 text-center"><Link to="/review" className="btn btn-outline">Write a review</Link></div>;
+  if (!list.length) return <section className="section-y bg-blush/40"><div className="container-x"><SectionHeading {...c as any} />{write}</div></section>;
   const t = list[i % list.length];
   return (
     <section className="section-y bg-blush/40"><div className="container-x">
@@ -173,6 +174,7 @@ function Testimonials({ c }: { c: Record<string, any> }) {
           </figcaption>
         </motion.figure>
         {list.length > 1 && <div className="mt-6 flex justify-center gap-2" role="tablist">{list.map((x, n) => <button key={x.id} role="tab" aria-selected={n === i} aria-label={`Review ${n + 1}`} onClick={() => setI(n)} className={`h-2 rounded-full transition-all ${n === i ? 'w-6 bg-gold' : 'w-2 bg-charcoal/25'}`} />)}</div>}
+        {write}
       </div>
     </div></section>
   );
@@ -260,6 +262,9 @@ export function ListSection({ c }: { c: Record<string, any> }) {
 
 /** Maps admin-defined section types to components. Order and visibility come from the database. */
 export function SectionRenderer({ s }: { s: Sec }) {
+  return <div data-mascot={s.type}><SectionBody s={s} /></div>;
+}
+function SectionBody({ s }: { s: Sec }) {
   const c = s.content;
   switch (s.type) {
     case 'hero': return <Hero c={c} />;

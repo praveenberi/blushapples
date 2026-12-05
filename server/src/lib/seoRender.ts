@@ -20,7 +20,7 @@ export async function renderPage(db: Db, template: string, rawPath: string): Pro
   const [page] = slug ? await db.q<any>('SELECT * FROM pages WHERE slug=$1 AND visible', [slug]) : [];
   const title = page?.seo_title || (policy && POLICIES[policy] ? `${POLICIES[policy]} | ${brand.name}` : `${brand.name || 'Makeup Artist'}`);
   const desc = page?.seo_description || seo.defaultDescription || '';
-  const isPrivate = isAdmin || /^\/feedback\/[\w-]+$/.test(path);
+  const isPrivate = isAdmin || path === '/review' || /^\/feedback\/[\w-]+$/.test(path);
   const robots = isPrivate || !known ? 'noindex,nofollow' : page?.robots || 'index,follow';
   const canonical = page?.canonical_url || base + (path === '/' ? '/' : path);
   const og = page?.og_image ? new URL(page.og_image, base).href : '';

@@ -1,3 +1,4 @@
+import { Mascot } from './Mascot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -143,6 +144,7 @@ export function Layout() {
         <Outlet />
       </motion.main>
       <Footer />
+      <Mascot />
       <WhatsAppFloat />
       <StickyBookBar />
     </div>
